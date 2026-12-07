@@ -1,15 +1,13 @@
-# macOS
 .DS_Store
-
-# Python
 __pycache__/
 *.py[cod]
 *.ipynb_checkpoints/
-
-# Virtual environments
 .venv/
 venv/
-
-# Data (raw + derived)
+legacy/data/
 data/**
 !data/.gitkeep
+outputs/**
+!outputs/.gitkeep
+data_stoxx/**
+outputs/
