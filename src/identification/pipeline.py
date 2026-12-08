@@ -10,6 +10,22 @@ from .config import IdentificationConfig
 from .lexicon import NEGATIVE_CONTEXT_PATTERNS, TERM_PATTERNS, compile_patterns
 
 
+GENERATIVE_STRICT_LABELS = ("genai", "llm", "training_inference")
+PREDICTIVE_LABELS = ("adjacent_analytics", "machine_learning", "deep_learning", "neural_networks", "computer_vision")
+CORE_AI_LABELS = (
+    "ai",
+    "genai",
+    "machine_learning",
+    "deep_learning",
+    "llm",
+    "nlp",
+    "computer_vision",
+    "neural_networks",
+    "mlops",
+    "training_inference",
+)
+
+
 class IdentificationPipeline:
     """Pipeline for AI discourse identification on sentence-level corpus."""
 
@@ -79,11 +95,32 @@ class IdentificationPipeline:
 
         term_cols = [f"count_{label}" for label in self.compiled_terms]
         neg_cols = [f"neg_{label}" for label in self.compiled_negative]
+        core_cols = [f"count_{label}" for label in CORE_AI_LABELS if f"count_{label}" in frame.columns]
 
         frame["ai_mention_count"] = frame[term_cols].sum(axis=1)
         frame["negative_context_count"] = frame[neg_cols].sum(axis=1)
         frame["candidate_ai_sentence"] = frame["ai_mention_count"] > 0
-        frame["verified_ai_sentence"] = frame["candidate_ai_sentence"] & (frame["negative_context_count"] == 0)
+        frame["core_ai_signal_count"] = frame[core_cols].sum(axis=1) if core_cols else 0
+        frame["verified_ai_sentence"] = (
+            frame["candidate_ai_sentence"]
+            & (frame["negative_context_count"] == 0)
+            & (frame["core_ai_signal_count"] > 0)
+        )
+        frame["verified_ai_mentions"] = np.where(frame["verified_ai_sentence"], frame["ai_mention_count"], 0)
+
+        generative_cols = [f"count_{label}" for label in GENERATIVE_STRICT_LABELS if f"count_{label}" in frame.columns]
+        predictive_cols = [f"count_{label}" for label in PREDICTIVE_LABELS if f"count_{label}" in frame.columns]
+
+        raw_generative_mentions = frame[generative_cols].sum(axis=1) if generative_cols else 0
+        raw_predictive_mentions = frame[predictive_cols].sum(axis=1) if predictive_cols else 0
+        frame["generative_mention_count"] = np.where(frame["verified_ai_sentence"], raw_generative_mentions, 0)
+        frame["predictive_mention_count"] = np.where(frame["verified_ai_sentence"], raw_predictive_mentions, 0)
+        frame["other_ai_mention_count"] = (
+            frame["verified_ai_mentions"] - frame["generative_mention_count"] - frame["predictive_mention_count"]
+        ).clip(lower=0)
+
+        frame["generative_eligible"] = frame["generative_mention_count"] > 0
+        frame["predictive_eligible"] = frame["predictive_mention_count"] > 0
 
         frame["ai_confidence"] = np.where(
             frame["candidate_ai_sentence"],
@@ -107,7 +144,7 @@ class IdentificationPipeline:
                 total_sentences=("sentence", "count"),
                 candidate_ai_sentences=("candidate_ai_sentence", "sum"),
                 verified_ai_sentences=("verified_ai_sentence", "sum"),
-                total_ai_mentions=("ai_mention_count", "sum"),
+                total_ai_mentions=("verified_ai_mentions", "sum"),
             )
             .sort_values("year")
         )
@@ -120,7 +157,7 @@ class IdentificationPipeline:
                 total_sentences=("sentence", "count"),
                 candidate_ai_sentences=("candidate_ai_sentence", "sum"),
                 verified_ai_sentences=("verified_ai_sentence", "sum"),
-                total_ai_mentions=("ai_mention_count", "sum"),
+                total_ai_mentions=("verified_ai_mentions", "sum"),
             )
             .sort_values(["category", "year"])
         )
@@ -131,7 +168,7 @@ class IdentificationPipeline:
             .agg(
                 total_sentences=("sentence", "count"),
                 verified_ai_sentences=("verified_ai_sentence", "sum"),
-                total_ai_mentions=("ai_mention_count", "sum"),
+                total_ai_mentions=("verified_ai_mentions", "sum"),
             )
             .sort_values(["company", "year"])
         )

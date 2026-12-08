@@ -4,9 +4,9 @@ import re
 from typing import Dict, Pattern
 
 TERM_PATTERNS: dict[str, str] = {
-    "ai": r"\bartificial intelligence\b|\bai\b|\bai[- ]?(enabled|driven|powered|based|assisted|augmented|native|first)\b",
+    "ai": r"\bartificial intelligence\b|\bartificial[- ]intelligence[- ]?(enabled|driven|powered|based|assisted|augmented|native|first)\b|\bai[- ]?(enabled|driven|powered|based|assisted|augmented|native|first)\b",
     "genai": r"\bgenerative ai\b|\bgen\s*ai\b|\bgenai\b|\bai[- ]generated\b|\bgenerative model(s)?\b",
-    "machine_learning": r"\bmachine learning\b|\bml\b|\bmachine[- ]learn(ing|ed)\b|\bml[- ]?(enabled|driven|based)\b",
+    "machine_learning": r"\bmachine learning\b|\bmachine[- ]learn(ing|ed)\b|\bml[- ]?(enabled|driven|based)\b",
     "deep_learning": r"\bdeep learning\b|\bdeep[- ]learn(ing|ed)\b",
     "llm": r"\blarge language model(s)?\b|\bllm(s)?\b|\bfoundation model(s)?\b|\bgpt[- ]?[2345]\b|\btransformer model(s)?\b|\bchatgpt\b|\bclaude\b|\bgemini\b|\bllama\b",
     "nlp": r"\bnatural language processing\b|\bnlp\b|\blanguage model(s)?\b",
@@ -14,7 +14,7 @@ TERM_PATTERNS: dict[str, str] = {
     "neural_networks": r"\bneural network(s)?\b|\bneural net(s)?\b|\bcnn(s)?\b|\brnn(s)?\b",
     "data_engineering": r"\bdata engineering\b|\bdata pipeline(s)?\b|\betl\b|\belt\b|\bdata platform(s)?\b|\bdata architecture\b|\bdata lake(s)?\b|\bdata warehouse(s)?\b",
     "mlops": r"\bmlops\b|\bmodel ops\b|\bmodel operations\b|\bmodel deployment\b|\bmodel monitoring\b|\bmodel governance\b",
-    "training_inference": r"\bmodel training\b|\binference\b|\bfine[- ]?tuning\b|\bprompt engineering\b|\bprompt design\b|\brag\b|\bretrieval[- ]augmented generation\b",
+    "training_inference": r"\bmodel training\b|\binference\b|\bfine[- ]?tuning\b|\bprompt engineering\b|\bprompt design\b|\bretrieval[- ]augmented generation\b",
     "adjacent_analytics": r"\bpredictive analytics\b|\bpredictive model(s|ling)?\b|\badvanced analytics\b|\balgorithmic\b|\banomaly detection\b",
 }
 
