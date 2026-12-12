@@ -244,6 +244,7 @@ class PreprocessingPipeline:
         sentences: pd.DataFrame,
         tables: pd.DataFrame,
         summary: pd.DataFrame,
+        run_stats: pd.DataFrame | None = None,
     ) -> None:
         """Persist consolidated outputs to outputs directory.
 
@@ -251,9 +252,56 @@ class PreprocessingPipeline:
             paragraphs: Paragraph dataframe.
             sentences: Sentence dataframe.
             tables: Tables dataframe.
-            summary: Summary dataframe.
+            summary: Document summary dataframe.
+            run_stats: Optional end-of-run document and sentence statistics.
         """
         paragraphs.to_parquet(self.config.outputs_dir / "paragraphs.parquet", index=False)
         sentences.to_parquet(self.config.outputs_dir / "sentences.parquet", index=False)
         tables.to_parquet(self.config.outputs_dir / "tables.parquet", index=False)
         summary.to_csv(self.config.outputs_dir / "documents_summary.csv", index=False)
+        if run_stats is not None:
+            run_stats.to_csv(self.config.outputs_dir / "preprocessing_run_statistics.csv", index=False)
+
+    def document_and_sentence_statistics(
+        self,
+        records: list[DocumentMeta],
+        df_run: pd.DataFrame,
+        summary: pd.DataFrame,
+    ) -> pd.DataFrame:
+        """Build end-of-run statistics for documents and sentences.
+
+        Args:
+            records: All metadata records considered by the run.
+            df_run: Per-document run status dataframe.
+            summary: Consolidated document summary dataframe.
+
+        Returns:
+            One-row preprocessing run statistics dataframe.
+        """
+        total_documents = len(records)
+        processed_documents = int((df_run["status"] == "ok").sum())
+        cached_documents = int((df_run["status"] == "cached").sum())
+        failed_documents = int((df_run["status"] == "failed").sum())
+        missing_documents = int((df_run["status"] == "missing").sum())
+        no_text_documents = int((df_run["status"] == "no_text").sum())
+        available_documents = int((summary["status"] == "ok").sum())
+
+        total_paragraphs = int(summary["n_paragraphs"].fillna(0).sum())
+        total_sentences = int(summary["n_sentences"].fillna(0).sum())
+        total_tables = int(summary["n_tables"].fillna(0).sum())
+        total_words = int(summary["n_words"].fillna(0).sum())
+
+        return pd.DataFrame([{
+            "run_status": "override" if self.config.overwrite else "resumable",
+            "total_documents": total_documents,
+            "processed_documents": processed_documents,
+            "cached_documents": cached_documents,
+            "available_documents": available_documents,
+            "failed_documents": failed_documents,
+            "missing_documents": missing_documents,
+            "no_text_documents": no_text_documents,
+            "total_paragraphs": total_paragraphs,
+            "total_sentences": total_sentences,
+            "total_tables": total_tables,
+            "total_words": total_words,
+        }])
