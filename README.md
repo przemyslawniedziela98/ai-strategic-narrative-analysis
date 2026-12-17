@@ -17,6 +17,7 @@ Computational textual analysis of AI discourse in STOXX Europe 600 Food & Bevera
 - `zero_shot_nli_inference.ipynb`
 - `knowledge_distillation.ipynb`
 - `ai_eda.ipynb`
+- `method_comparison.ipynb`
 
 ## Project structure
 
